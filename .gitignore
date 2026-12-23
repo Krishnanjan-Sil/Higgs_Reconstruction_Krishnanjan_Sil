@@ -1,0 +1,30 @@
+# Python / environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Raw and unpacked ATLAS Open Data (large binaries; download from project Drive/CERN Open Data)
+data/raw/
+data/starter_full/
+*.zip
+*.parquet
+*.root
+
+# LaTeX intermediate build artifacts (keep final report.pdf & presentation.pdf)
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db

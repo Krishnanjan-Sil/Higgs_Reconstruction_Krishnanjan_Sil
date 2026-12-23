@@ -1,0 +1,25 @@
+{
+  "status": "prototype_sideband_proxy",
+  "caveat": "No simulated continuum diphoton background MC is included in HG Starter. Trained on signal MC vs real-data mass sidebands ([105,118] U [132,160] GeV) using mass-agnostic features; domain shift between MC and data may inflate AUC.",
+  "features": [
+    "rel_ptcone30_1",
+    "rel_ptcone30_2",
+    "rel_etcone20_1",
+    "rel_etcone20_2",
+    "photon_isTightID_1",
+    "photon_isTightID_2",
+    "photon_eta_1",
+    "photon_eta_2",
+    "delta_R",
+    "photon_convType_1",
+    "photon_convType_2"
+  ],
+  "n_train": 280000,
+  "n_test": 120000,
+  "roc_auc": 0.9723175898611113,
+  "classical_sig_eff_test": 0.7002333333333334,
+  "classical_bkg_eff_test": 0.045316666666666665,
+  "ml_matched_threshold": 0.9117960832022852,
+  "ml_bkg_eff_at_classical_sig_eff": 0.029933333333333333,
+  "bkg_rejection_gain_factor": 1.5139198218262806
+}

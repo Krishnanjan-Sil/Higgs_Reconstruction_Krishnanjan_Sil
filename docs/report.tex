@@ -1,0 +1,310 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.68in,top=0.72in,bottom=0.70in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{0F2540}
+\definecolor{accent}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{boxbg}{HTML}{F1F5F9}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  citecolor=navy,
+  urlcolor=accent,
+  pdftitle={Higgs Boson Reconstruction in the Diphoton Channel (H -> gamma gamma)},
+  pdfauthor={Krishnanjan Sil}
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\title{\vspace{-1.4em}\textbf{\Large\color{navy}Higgs Boson Reconstruction in the Diphoton Channel ($H \to \gamma\gamma$)}\\
+\vspace{0.25em}\large\color{slate}End-to-End Reproducible Analysis of ATLAS 13 TeV Educational Open Data (10 fb$^{-1}$)}
+\author{\textbf{Krishnanjan Sil}\\
+{\small Perihelion Winter Projects Initiative $\cdot$ Individual Particle Physics Report}}
+\date{\small December 23, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\noindent\fcolorbox{navy}{boxbg}{%
+\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+\small\textbf{Educational Disclaimer:} This study is strictly an educational reconstruction exercise using the ATLAS 2020 13 TeV Gamma-Gamma Open Data release~\cite{atlas_opendata_2020} (CC0~1.0). It does \emph{not} claim a new Higgs boson discovery or measurement, and implies \emph{no} endorsement by the ATLAS Collaboration or CERN. Real collision events carry no truth labels.}}
+
+\begin{abstract}
+\noindent We present a reproducible, auditable Python computational pipeline that reconstructs the diphoton invariant-mass spectrum $m(\gamma\gamma)$ from the full starter subset of the ATLAS 13 TeV Gamma-Gamma educational open data (7,798,424 real collision events, integrated luminosity $10\,\mathrm{fb}^{-1}$, plus 1,054,711 simulated $\mathrm{ggH125}$ and 497,468 $\mathrm{VBFH125}$ signal events). Physics-justified photon selection cuts (trigger matching, detector acceptance $|\eta|<2.37$, calorimeter crack veto $1.37<|\eta|<1.52$, $p_{T,1}>40\,\mathrm{GeV}$, $p_{T,2}>30\,\mathrm{GeV}$, tight photon ID, and track/calorimeter relative isolation $<0.065$) reduce the real-data sample to 241,283 candidates (3.09\% survival) while preserving 67.1\% ($\mathrm{ggH125}$) and 66.4\% ($\mathrm{VBFH125}$) of simulated signal, yielding an expected Standard Model signal of 394.9 events in $[105,160]\,\mathrm{GeV}$. The simulated detector-smeared mass core has $\mu_{\mathrm{MC}}=124.98\,\mathrm{GeV}$ and $\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}$ ($\mathrm{FWHM}=5.04\,\mathrm{GeV}$). Using binned Poisson maximum-likelihood fits with a freely floated signal mass $\mu\in[115,135]\,\mathrm{GeV}$ and a quadratic-exponential background model (\texttt{exp\_poly2}), we observe an excess at $\hat{\mu}=124.45\pm1.08\,\mathrm{GeV}$ with $\hat{N}_S=321.0\pm136.0$ events and local statistics-only significance $Z=2.37\sigma$. Comparing four smooth background models reveals a key methodological pitfall: a rigid two-parameter power law fails goodness-of-fit ($\chi^2/\mathrm{ndof}=1.86$, $p=1.5\times10^{-4}$) and artificially inflates the significance to $4.43\sigma$ via spurious signal. Robustness sweeps across fit windows, binning, and isolation cuts, an optional mass-agnostic sideband-proxy ML prototype, and an honest list of limitations are reported.
+\end{abstract}
+
+\section{Physics Motivation and Channel Overview}
+The Higgs boson ($H$), predicted by the Brout--Englert--Higgs mechanism of electroweak symmetry breaking and discovered at the LHC in July 2012 by ATLAS~\cite{atlas_discovery_2012} and CMS, has a lifetime of only $\sim 10^{-22}\,\mathrm{s}$ (natural width $\Gamma_H\approx 4.1\,\mathrm{MeV}$). It cannot be observed directly; experiments reconstruct its decay products and search for a resonant peak in their invariant-mass distribution. At $\sqrt{s}=13\,\mathrm{TeV}$, Higgs production proceeds mainly via gluon--gluon fusion ($\mathrm{ggH}$, $\sim 87\%$), vector-boson fusion ($\mathrm{VBF}$, $\sim 7\%$), associated vector-boson production ($VH$), and $t\bar{t}H$.
+
+The diphoton channel $H\to\gamma\gamma$ has a tiny branching fraction ($\mathcal{B}(H\to\gamma\gamma)\approx 0.227\%$, roughly 1 in 400 decays), mediated at one loop by $W$ bosons and heavy quarks (primarily the top quark). Despite its rarity, two high-energy photons leave sharp, clean energy deposits in the liquid-argon (LAr) electromagnetic calorimeter, enabling precise reconstruction of the parent mass on top of a large, smoothly falling continuum background dominated by non-resonant $\gamma\gamma$ production, $\gamma$+jet, and dijet events where jets fake photons.
+
+For two massless photons ($m_1=m_2=0$) with transverse momenta $p_{T,i}$, pseudorapidities $\eta_i$, and azimuthal angles $\varphi_i$:
+\begin{equation}
+  p_i^\mu = \bigl(p_{T,i}\cosh\eta_i,\; p_{T,i}\cos\varphi_i,\; p_{T,i}\sin\varphi_i,\; p_{T,i}\sinh\eta_i\bigr),
+\end{equation}
+so their invariant mass squared reduces to
+\begin{equation}
+  m^2(\gamma\gamma) = (p_1+p_2)^2 = 2\,p_{T,1}\,p_{T,2}\bigl[\cosh(\eta_1-\eta_2)-\cos(\Delta\varphi)\bigr],
+  \label{eq:mgg}
+\end{equation}
+where $\Delta\varphi = (\varphi_1-\varphi_2+\pi)\bmod 2\pi - \pi \in [-\pi,\pi]$ is wrapped strictly to avoid boundary artefacts.
+
+\section{Dataset Provenance, Units, and Data Quality Audit}
+We analyse the \texttt{higgs\_starter\_full} flat Parquet tables derived from the ATLAS 2020 Open Data \texttt{mini} ROOT trees (\texttt{photon\_n $\ge 2$}, storing the two leading photons per event)~\cite{atlas_opendata_2020}. Table~\ref{tab:dataset} summarizes the sample provenance. All momenta, energies, and isolation cones are stored in \textbf{MeV} and explicitly converted to \textbf{GeV} in \texttt{src/io\_loader.py}.
+
+\begin{table}[h]
+\centering
+\caption{Summary of \texttt{higgs\_starter\_full} samples ($\sqrt{s}=13\,\mathrm{TeV}$, $L=10\,\mathrm{fb}^{-1}$, periods A--D). Real collision data carry unit weight and no truth labels.}
+\label{tab:dataset}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Sample & Source / DSID & Raw Events & $\sigma\cdot\mathcal{B}$ [pb] & Expected ($10\,\mathrm{fb}^{-1}$) \\
+\midrule
+Real Data & \texttt{data\_[A--D].GamGam.root} & 7,798,424 & --- & --- \\
+$\mathrm{ggH125}$ MC & \texttt{mc\_343981} (\texttt{SumW} $=5.592\times10^7$) & 1,054,711 & 0.102000 & 543.61 \\
+$\mathrm{VBFH125}$ MC & \texttt{mc\_345041} (\texttt{SumW} $=3.441\times10^6$) & 497,468 & 0.008519 & 45.86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For simulated samples, each event is weighted by
+\begin{equation}
+  w_{\mathrm{lumi}} = \underbrace{\texttt{mcWeight}\cdot\texttt{SF}_{\gamma}\cdot\texttt{SF}_{\mathrm{trig}}\cdot\texttt{SF}_{\mathrm{PU}}}_{w_{\mathrm{evt}}} \times \frac{\sigma[\mathrm{pb}]\cdot 1000\cdot L[\mathrm{fb}^{-1}]}{\texttt{SumWeights}}.
+\end{equation}
+Negative NLO MC weights (2,247 in $\mathrm{ggH125}$ and 845 in $\mathrm{VBFH125}$) are preserved rather than clipped or dropped. Our automated schema audit caught four critical features of the Open Data extract:
+\begin{enumerate}
+  \item \textbf{Corrupted azimuthal angles ($|\varphi|>\pi$):} 4 events in data, 4 in $\mathrm{ggH125}$, and 3 in $\mathrm{VBFH125}$ contain unphysical values (e.g., $\varphi_1=-63.66$ in data, $-569.03$ in $\mathrm{ggH125}$). These are explicitly rejected during cleaning.
+  \item \textbf{All-false \texttt{photon\_truthMatched}:} 0 events pass both-photon truth matching in both MC samples in this extract; we therefore do not filter on \texttt{photon\_truthMatched} and document this limitation explicitly.
+  \item \textbf{Pre-applied trigger flag:} \texttt{trigP} is \texttt{True} for 100.00\% of events in all three files; individual object matching (\texttt{photon\_trigMatched\_1 \& \_2}) removes $<0.05\%$.
+  \item \textbf{Signal MC only:} No simulated continuum diphoton background ($\gamma\gamma$, $\gamma j$, $jj$) is included in \texttt{HG Starter}. Background estimation on real data is therefore strictly data-driven via smooth parametric fits.
+\end{enumerate}
+
+\section{Level 1: Photon Selection and Cut-Flow Analysis}
+To avoid any selection bias toward the $125\,\mathrm{GeV}$ region, every cut is motivated purely by ATLAS detector geometry, trigger turn-on, shower-shape photon identification, and hadronic-jet suppression---never tuned on the real-data mass peak. Identical cuts are applied to data and simulation; MC weights enter only the simulation yields. Figure~\ref{fig:eda} shows the preselected photon $p_T$, $\eta$ (clearly exhibiting the LAr barrel--endcap transition dips at $1.37<|\eta|<1.52$), and relative isolation distributions.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/01_eda_pt_eta_distributions.png}
+  \caption{Photon $p_T$ and $\eta$ before selection.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/02_eda_isolation_distributions.png}
+  \caption{Relative track and calorimeter isolation (log scale).}
+\end{subfigure}
+\caption{Preselected kinematic and isolation distributions comparing real collision data against weighted $\mathrm{ggH125}$ and $\mathrm{VBFH125}$ signal simulation. Vertical dashed lines show the baseline physics cuts chosen independently of the $125\,\mathrm{GeV}$ mass peak.}
+\label{fig:eda}
+\end{figure}
+
+Table~\ref{tab:cutflow} records the strictly monotonic cut-flow logged by \texttt{src/selection.py}. The largest background rejection comes from \textbf{tight photon ID} (keeping only 13.8\% of surviving data vs.\ $\sim 86\%$ of signal MC) and \textbf{relative track isolation} (\texttt{ptcone30}/$p_T<0.065$, keeping 47.5\% of data vs.\ $\sim 93\%$ of signal MC), reflecting the dominance of non-prompt jets and $\pi^0$ fakes in the raw triggered data. Figure~\ref{fig:cutflow} illustrates the cumulative survival efficiencies and the effect of selection on the real-data $m(\gamma\gamma)$ spectrum.
+
+\begin{table}[h]
+\centering
+\caption{Sequential cut-flow table for real collision data (raw counts) and simulated Higgs samples (weighted cumulative efficiencies and expected yields at $L=10\,\mathrm{fb}^{-1}$).}
+\label{tab:cutflow}
+\scriptsize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Selection Step & Data Events & Data Eff. & ggH Exp. & ggH w. Eff. & VBF Exp. & VBF w. Eff. \\
+\midrule
+0. Raw preselected (\texttt{photon\_n $\ge 2$}) & 7,798,424 & 100.00\% & 543.61 & 100.00\% & 45.86 & 100.00\% \\
+1. Diphoton trigger (\texttt{trigP}) & 7,798,424 & 100.00\% & 543.61 & 100.00\% & 45.86 & 100.00\% \\
+2. Valid 4-momenta \& $|\varphi|\le\pi$ & 7,798,420 & 100.00\% & 543.61 & 100.00\% & 45.86 & 100.00\% \\
+3. Trigger-matched photons & 7,796,159 & 99.97\% & 543.54 & 99.99\% & 45.84 & 99.96\% \\
+4. Acceptance $|\eta|<2.37$ & 7,761,064 & 99.52\% & 535.48 & 98.51\% & 45.18 & 98.53\% \\
+5. Crack veto ($1.37<|\eta|<1.52$) & 7,385,356 & 94.70\% & 500.10 & 92.00\% & 42.16 & 91.95\% \\
+6. $p_{T,1}>40\,\mathrm{GeV}$, $p_{T,2}>30\,\mathrm{GeV}$ & 4,506,922 & 57.79\% & 471.78 & 86.79\% & 38.88 & 84.79\% \\
+7. Tight photon ID (both) & 621,433 & 7.97\% & 409.19 & 75.27\% & 33.64 & 73.35\% \\
+8. Track iso (\texttt{ptcone30}/$p_T<0.065$) & 294,979 & 3.78\% & 380.00 & 69.90\% & 31.57 & 68.85\% \\
+9. Calo iso (\texttt{etcone20}/$p_T<0.065$) & \textbf{241,283} & \textbf{3.09\%} & \textbf{364.63} & \textbf{67.08\%} & \textbf{30.43} & \textbf{66.35\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/03_cutflow_efficiency.png}
+  \caption{Cumulative survival efficiency per step.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/04_mass_before_after_selection.png}
+  \caption{Real-data $m(\gamma\gamma)$ before vs.\ after cuts.}
+\end{subfigure}
+\caption{Cut-flow survival comparison (left) and effect of baseline selection cuts on the real-data diphoton invariant-mass spectrum (right). The cuts suppress the falling continuum by a factor of $\sim 32$ without introducing artificial narrow bumps.}
+\label{fig:cutflow}
+\end{figure}
+
+\section{Level 2: Mass Reconstruction, Statistical Fitting, and Robustness}
+\subsection{Kinematic Validation and Simulated Resolution}
+Equation~\ref{eq:mgg} is evaluated in \texttt{float64} in \texttt{src/kinematics.py}. Across all 7,798,424 data events and 1,552,179 MC events, zero non-finite and zero negative $m^2(\gamma\gamma)$ values occur, and the maximum $|\Delta\varphi|$ after wrapping is $\le\pi$. An independent cross-check against full four-vector addition $(E, p_x, p_y, p_z)$ agrees to a median difference of $3.2\times10^{-6}\,\mathrm{GeV}$ (max $8.8\times10^{-4}\,\mathrm{GeV}$ in 50,000 checked data events).
+
+Fitting a Gaussian core to the combined, luminosity-weighted signal MC ($\mathrm{ggH125}+\mathrm{VBFH125}$) in $[115,135]\,\mathrm{GeV}$ (Figure~\ref{fig:mcres}) yields
+\[
+  \mu_{\mathrm{MC}} = 124.98 \pm 0.01\,\mathrm{GeV}, \qquad \sigma_{\mathrm{MC}} = 2.14 \pm 0.01\,\mathrm{GeV}, \qquad \mathrm{FWHM} = 5.04\,\mathrm{GeV}.
+\]
+The observed peak is roughly \textbf{500 times wider} than the Standard Model natural Higgs width ($\Gamma_H\approx 4.1\,\mathrm{MeV}$) because LAr calorimeter energy resolution ($\sigma_E/E \sim a/\sqrt{E} \oplus b/E \oplus c$), upstream material shower leakage, and primary-vertex uncertainty smear the reconstructed mass. After baseline selection, the expected SM yield inside $[105,160]\,\mathrm{GeV}$ is \textbf{394.9 events} (from $\mathrm{ggH}+\mathrm{VBF}$; minor $VH$ and $t\bar{t}H$ modes are absent from the starter pack).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.68\textwidth]{../results/plots/05_mc_signal_resolution.png}
+\caption{Weighted simulated Higgs signal ($\mathrm{ggH125}+\mathrm{VBFH125}$, $10\,\mathrm{fb}^{-1}$) after baseline cuts with Gaussian core fit defining the detector resolution $\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}$.}
+\label{fig:mcres}
+\end{figure}
+
+\subsection{Binned Poisson Maximum-Likelihood Fits}
+In the baseline window $[105,160]\,\mathrm{GeV}$ (55 bins of $1.0\,\mathrm{GeV}$, containing \textbf{81,376} selected real-data events), we minimize the exact Baker--Cousins binned Poisson deviance
+\begin{equation}
+  D = -2\ln\frac{\mathcal{L}(\theta)}{\mathcal{L}_{\mathrm{sat}}} = 2\sum_{i=1}^{N_{\mathrm{bins}}}\left[\mu_i(\theta) - n_i + n_i\ln\frac{n_i}{\mu_i(\theta)}\right],
+\end{equation}
+comparing a smooth background-only hypothesis ($B$) against a signal-plus-background hypothesis ($S+B$) where the signal is an integrated Gaussian with width fixed to $\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}$ and mass $\mu$ floated freely via multi-start scan across $[115,135]\,\mathrm{GeV}$ (so $125\,\mathrm{GeV}$ is never hard-coded). Asymptotic local significance is estimated from Wilks' theorem, $Z = \sqrt{\max(0, D_B - D_{S+B})}$, strictly as a \textbf{local, statistics-only} metric.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/06_mass_spectrum_sb_fit.png}
+  \caption{Baseline \texttt{exp\_poly2} B-only and S+B fit.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\textwidth]{../results/plots/07_background_model_comparison.png}
+  \caption{Comparison of four smooth background models.}
+\end{subfigure}
+\caption{Diphoton invariant-mass spectrum in ATLAS 13 TeV Open Data ($10\,\mathrm{fb}^{-1}$, 81,376 events in $[105,160]\,\mathrm{GeV}$). Left: baseline \texttt{exp\_poly2} fit with residual excess ($\text{Data}-\text{Bkg}$) showing a hint near $124.5\,\mathrm{GeV}$. Right: overlay and pulls of all four background parameterizations.}
+\label{fig:fits}
+\end{figure}
+
+Table~\ref{tab:models} compares all four background models: \texttt{exp\_poly1} ($e^{a+c_1 t}$), \texttt{exp\_poly2} ($e^{a+c_1 t+c_2 t^2}$), \texttt{bernstein3} (3rd-order Bernstein polynomial on $[0,1]$), and \texttt{power\_law} ($A(m/m_{\mathrm{ref}})^{-\alpha}$). Figure~\ref{fig:fits} displays the baseline spectrum and model pulls.
+
+\begin{table}[h]
+\centering
+\caption{Binned Poisson ML fit comparison across smooth background models in $[105,160]\,\mathrm{GeV}$ (1.0 GeV bins, $\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}$ fixed, $\mu\in[115,135]\,\mathrm{GeV}$ floated). Significance $Z$ is \textbf{local and statistics-only}.}
+\label{tab:models}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & $\hat{N}_S$ [events] & $\hat{\mu}$ [GeV] & $\chi^2/\mathrm{ndof}$ (B) & $p$-val (B) & AIC (B) & Local $Z$ \\
+\midrule
+\texttt{exp\_poly1} & $266.9 \pm 124.5$ & $124.40 \pm 1.19$ & 1.34 (71.0/53) & 0.050 & 75.13 & $2.16\sigma$ \\
+\texttt{exp\_poly2} (baseline) & $321.0 \pm 136.0$ & $124.45 \pm 1.08$ & 1.37 (71.0/52) & 0.041 & 77.13 & $2.37\sigma$ \\
+\texttt{bernstein3} & $391.1 \pm 146.9$ & $124.40 \pm 0.97$ & 1.39 (70.8/51) & 0.035 & 78.96 & $2.68\sigma$ \\
+\texttt{power\_law} (poor fit!) & $542.7 \pm 124.1$ & $124.58 \pm 0.80$ & \textbf{1.86} (98.4/53) & \textbf{0.00015} & 102.55 & $4.43\sigma$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key scientific finding:} The three well-fitting models (\texttt{exp\_poly1}, \texttt{exp\_poly2}, \texttt{bernstein3}) agree on both peak position ($\hat{\mu}\approx 124.4\,\mathrm{GeV}$) and signal yield ($\hat{N}_S = 267$--$391$, consistent within $1\sigma$ of the SM expectation of $394.9$ events), yielding $Z = 2.16$--$2.68\sigma$. In contrast, \texttt{power\_law} \textbf{fails goodness-of-fit} ($\chi^2/\mathrm{ndof}=1.86$, $\Delta\mathrm{AIC}=+27.4$ vs.\ \texttt{exp\_poly1}), systematically undershooting the central region and forcing the Gaussian signal to absorb $\sim 220$ events of mis-modeled background---artificially inflating $Z$ to $4.43\sigma$. This underscores why goodness-of-fit and pull diagnostics are mandatory before quoting significance. As a cross-check, fixing $\mu=\mu_{\mathrm{MC}}=124.98\,\mathrm{GeV}$ in \texttt{exp\_poly2} gives $\hat{N}_S=312.8\pm135.4$ ($Z=2.32\sigma$).
+
+\subsection{Robustness Sweeps: Fit Windows, Binning, and Selection Variations}
+Figure~\ref{fig:syst} and Table~\ref{tab:sweeps} summarize sensitivity to analysis choices using \texttt{exp\_poly2}. Across six fit windows from $[100,160]$ to $[105,170]\,\mathrm{GeV}$, the peak location stays remarkably stable ($\hat{\mu}=124.37$--$124.47\,\mathrm{GeV}$) and $\hat{N}_S$ remains between 297 and 393 events ($Z=2.21$--$2.75\sigma$). Across bin widths $0.5$, $1.0$, $1.5$, and $2.0\,\mathrm{GeV}$, $\hat{N}_S$ varies mildly between 289 and 357 events ($Z=2.12$--$2.57\sigma$). Tightening relative isolation to $<0.040$ reduces both background (62,471 events) and SM MC expectation (339.8 events), shifting the fitted excess within statistical errors to $\hat{N}_S=226\pm118$ at $\hat{\mu}=125.37\,\mathrm{GeV}$ ($Z=1.92\sigma$). Removing tight photon ID doubles the background (166,287 events) and degrades significance to $1.71\sigma$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../results/plots/08_systematics_summary.png}
+\caption{Systematic sensitivity of the fitted signal yield $\hat{N}_S$ (with $1\sigma$ Hessian statistical error bars) across background model choices (left), fit-window slides (middle), and photon selection variations (right).}
+\label{fig:syst}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Selected robustness sweep results (\texttt{exp\_poly2}, $\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}$ fixed, floated $\mu\in[115,135]\,\mathrm{GeV}$).}
+\label{tab:sweeps}
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Variation & Data in Window & MC Exp. & $\hat{N}_S$ & $\hat{\mu}$ [GeV] & Local $Z$ \\
+\midrule
+Window $[100,160]\,\mathrm{GeV}$ & 94,703 & --- & $297.0 \pm 135.0$ & $124.37 \pm 1.13$ & $2.21\sigma$ \\
+Window $[105,160]\,\mathrm{GeV}$ (base) & 81,376 & 394.9 & $321.0 \pm 136.0$ & $124.45 \pm 1.08$ & $2.37\sigma$ \\
+Window $[110,160]\,\mathrm{GeV}$ & 69,282 & --- & $320.3 \pm 136.2$ & $124.41 \pm 1.09$ & $2.36\sigma$ \\
+Window $[105,150]\,\mathrm{GeV}$ & 72,905 & --- & $393.2 \pm 143.9$ & $124.41 \pm 0.96$ & $2.75\sigma$ \\
+Window $[105,170]\,\mathrm{GeV}$ & 88,346 & --- & $329.1 \pm 131.0$ & $124.46 \pm 1.06$ & $2.53\sigma$ \\
+\midrule
+Tight iso ($<0.040$) & 62,471 & 339.8 & $226.2 \pm 118.2$ & $125.37 \pm 1.09$ & $1.92\sigma$ \\
+Loose iso ($<0.100$) & 99,148 & 419.4 & $356.3 \pm 150.3$ & $124.17 \pm 1.17$ & $2.38\sigma$ \\
+Higher $p_T$ ($>45/35\,\mathrm{GeV}$) & 67,122 & 363.0 & $266.0 \pm 123.3$ & $124.73 \pm 1.11$ & $2.17\sigma$ \\
+With $p_T/m > 0.35/0.25$ & 73,899 & 384.3 & $366.1 \pm 134.2$ & $123.38 \pm 1.23$ & $2.75\sigma$ \\
+No tight ID (diagnostic) & 166,287 & 450.7 & $327.0 \pm 192.6$ & $125.43 \pm 1.72$ & $1.71\sigma$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Optional Level 3 Prototype: Mass-Agnostic Sideband ML}
+Because \texttt{HG Starter} lacks continuum background MC, we strictly avoid claiming truth-labelled real data. As an educational Level 3 prototype (\texttt{src/ml\_extension.py}), we train a \texttt{HistGradientBoostingClassifier} to separate simulated Higgs signal MC ($y=1$) from real-data events strictly in the invariant-mass \emph{sidebands} $[105,118]\cup[132,160]\,\mathrm{GeV}$ ($y=0$), using 11 \textbf{mass-agnostic} features (relative isolations, tight ID, $\eta$, $\Delta R$, conversion types; excluding $m(\gamma\gamma)$ and raw energies). On a held-out 30\% test split ($120,000$ events), the classifier achieves $\mathrm{ROC\text{-}AUC}=0.972$ and reduces sideband acceptance by a factor of $1.51\times$ ($2.99\%$ vs.\ $4.53\%$) at matched classical signal efficiency ($70.0\%$; Figure~\ref{fig:ml}). However, \textbf{MC-vs-data domain shift} can inflate separation when comparing simulation directly to real data; this prototype is therefore kept strictly separate from the classical cuts-and-fit baseline.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{../results/plots/09_level3_ml_roc.png}
+\caption{Optional Level 3 prototype: ROC curve and held-out classifier score distributions comparing simulated Higgs signal MC against real-data mass sidebands (mass-agnostic features; domain-shift caveat applies).}
+\label{fig:ml}
+\end{figure}
+
+\section{Where This Analysis Is Weak (Honest Limitations)}
+\begin{enumerate}
+  \item \textbf{No continuum background MC:} Without simulated $\gamma\gamma$, $\gamma j$, and $jj$ samples, we cannot run formal spurious-signal tests on background MC or validate the data-driven ML prototype without domain shift.
+  \item \textbf{Spurious-signal risk:} As demonstrated by \texttt{power\_law} ($Z=4.43\sigma$ vs.\ $2.37\sigma$), imperfect background modeling shifts the extracted yield by more than $1\sigma$.
+  \item \textbf{Statistics-only local significance:} Reported $Z$ values omit systematic covariance (photon energy scale/resolution, ID/isolation/trigger scale factors, spurious signal) and the look-elsewhere effect across $[115,135]\,\mathrm{GeV}$.
+  \item \textbf{Inclusive, uncategorized fit:} Full ATLAS analyses~\cite{atlas_hyy_2018} split diphotons into barrel/endcap, converted/unconverted, and $p_{T,t}$ categories to sharpen resolution ($\sim 1.2$--$1.7\,\mathrm{GeV}$) and separate high-purity VBF events.
+  \item \textbf{Incomplete signal MC \& 2-photon truncation:} $VH$ and $t\bar{t}H$ ($\sim 6\%$ of SM rate) are absent from the starter pack, and only the two leading photons per event are stored ($\sim 0.3\%$ of events have $\ge 3$ photons).
+  \item \textbf{Educational data scope:} At $10\,\mathrm{fb}^{-1}$ with inclusive selection, a $\sim 2.4\sigma$ local excess is an instructive \emph{hint} consistent with the Higgs boson, \textbf{not} a statistically conclusive $5\sigma$ observation on its own.
+\end{enumerate}
+
+\section{Reproducibility and AI Assistance Disclosure}
+Every figure, table, and numerical value in this report is generated deterministically from a fresh run of \texttt{python run\_pipeline.py} ($\sim 78\,\mathrm{s}$ on CPU) using the modular source code in \texttt{src/} and pinned requirements in \texttt{requirements.txt}. All AI-assisted code scaffolding, data-quality checks, automated edits, and defense verification items are documented transparently in \texttt{AI\_DISCLOSURE.md}. Source repository: \url{https://github.com/Krishnanjan-Sil}.
+
+\begin{thebibliography}{99}
+\scriptsize
+\bibitem{atlas_opendata_2020}
+ATLAS Collaboration, \emph{ATLAS 13 TeV samples collection Gamma-Gamma, for 2020 Open Data release}, CERN Open Data Portal (2020), DOI: \href{https://doi.org/10.7483/OPENDATA.ATLAS.B5BJ.3SGS}{\texttt{10.7483/OPENDATA.ATLAS.B5BJ.3SGS}} (CC0 1.0).
+
+\bibitem{atlas_discovery_2012}
+ATLAS Collaboration, \emph{Observation of a new particle in the search for the Standard Model Higgs boson with the ATLAS detector at the LHC}, Phys.\ Lett.\ B \textbf{716} (2012) 1--29, \href{https://www.sciencedirect.com/science/article/pii/S037026931200857X}{doi:10.1016/j.physletb.2012.08.020}.
+
+\bibitem{atlas_hyy_2018}
+ATLAS Collaboration, \emph{Measurements of Higgs boson properties in the diphoton decay channel with $36\,\mathrm{fb}^{-1}$ of $pp$ collision data at $\sqrt{s}=13\,\mathrm{TeV}$ with the ATLAS detector}, Phys.\ Rev.\ D \textbf{98} (2018) 052005, \href{https://journals.aps.org/prd/abstract/10.1103/PhysRevD.98.052005}{doi:10.1103/PhysRevD.98.052005}.
+
+\bibitem{atlas_hyy_docs}
+ATLAS Open Data Documentation, \emph{$H\to\gamma\gamma$ 2020 Release Physics Documentation}, \url{https://opendata.atlas.cern/release/2020/documentation/physics/YY.html}.
+
+\bibitem{root_df104}
+ROOT Team, \emph{Tutorial \texttt{df104\_HiggsToTwoPhotons}: Higgs to two photons}, \url{https://root.cern.ch/doc/master/df104__HiggsToTwoPhotons_8py.html}.
+
+\bibitem{atlas_colab}
+ATLAS Outreach Data Tools, \emph{13 TeV \texttt{HyyAnalysis.ipynb} Uproot/Python Tutorial}, \url{https://colab.research.google.com/github/atlas-outreach-data-tools/notebooks-collection-opendata/blob/master/13-TeV-examples/uproot_python/HyyAnalysis.ipynb}.
+
+\bibitem{video_atlas_od}
+ATLAS Open Data Video Tutorials, \emph{How to rediscover the Higgs boson}, \url{https://opendata.atlas.cern/docs/videotutorials/overview} and CERN Videos \url{https://videos.cern.ch/record/2745513}.
+
+\bibitem{video_cern_playlist}
+CERN, \emph{The Higgs Discovery Explained} (video playlist), \url{https://www.youtube.com/playlist?list=PLAk-9e5KQYEqvdBn_fSMsuVPt-qOBhEEv}.
+
+\bibitem{video_cms}
+CMS Collaboration, \emph{How the Higgs boson was discovered}, \url{https://www.youtube.com/watch?v=so2nCu2Jkbc}.
+
+\bibitem{perihelion_ps}
+Perihelion Winter Projects Initiative (Equinox IITG $\times$ APC IITP), \emph{Higgs Boson Reconstruction Problem Statement \& Week 1--2 Resource Modules} (2026).
+
+\bibitem{software_stack}
+Scientific Python ecosystem: \texttt{NumPy}, \texttt{Pandas}, \texttt{SciPy}, \texttt{Matplotlib}, \texttt{PyArrow}, \texttt{Uproot} (v5.7.9), \texttt{Awkward Array}, and \texttt{scikit-learn}.
+\end{thebibliography}
+
+\end{document}

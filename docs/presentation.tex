@@ -1,0 +1,269 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+% Clean Perihelion-inspired theme
+\definecolor{navy}{HTML}{0B1F3A}
+\definecolor{cyanacc}{HTML}{0284C7}
+\definecolor{crimson}{HTML}{DC2626}
+\definecolor{lightbg}{HTML}{F8FAFC}
+\definecolor{muted}{HTML}{64748B}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.75\paperwidth,ht=2.4ex,dp=1ex,leftskip=1em]{author in head/foot}%
+      \color{muted}\tiny Krishnanjan Sil $\cdot$ $H\to\gamma\gamma$ Reconstruction (ATLAS 13 TeV Open Data, Educational)
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.4ex,dp=1ex,rightskip=1em,right]{date in head/foot}%
+      \color{muted}\tiny \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }\vskip0pt%
+}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=cyanacc!35!white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{frametitle}[default][leftskip=0.8em,rightskip=0.8em]
+
+\title{Higgs Boson Reconstruction in $H \to \gamma\gamma$}
+\subtitle{Reproducible Analysis of ATLAS 13 TeV Educational Open Data ($10\,\mathrm{fb}^{-1}$)}
+\author{\textbf{Krishnanjan Sil}}
+\institute{Perihelion Winter Projects Initiative $\cdot$ Equinox IITG $\times$ APC IITP}
+\date{December 23, 2026}
+
+\begin{document}
+
+% Slide 1: Dark Title Slide
+{\setbeamercolor{background canvas}{bg=navy}
+\begin{frame}[plain]
+  \vspace{2.2em}
+  {\color{cyanacc!55!white}\small\textbf{PARTICLE PHYSICS $\cdot$ PERIHELION WINTER PROJECTS INITIATIVE}}\\[0.9em]
+  {\color{white}\Huge\textbf{Higgs Boson Reconstruction\\in the Diphoton Channel ($H \to \gamma\gamma$)}}\\[0.7em]
+  {\color{cyanacc!30!white}\large Reproducible End-to-End Analysis of ATLAS 13 TeV Open Data ($10\,\mathrm{fb}^{-1}$)}\\[1.8em]
+  {\color{white}\normalsize\textbf{Krishnanjan Sil} $\quad|\quad$ \texttt{github.com/Krishnanjan-Sil}}\\[0.3em]
+  {\color{gray!70!white}\scriptsize Educational reconstruction exercise only. No discovery claim or ATLAS/CERN endorsement.}
+\end{frame}}
+
+% Slide 2: Physics Motivation
+\begin{frame}{Why $H \to \gamma\gamma$?}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\itemsep0.6em
+        \item Higgs lifetime $\sim 10^{-22}\,\mathrm{s}$ (natural width $\Gamma_H\approx 4.1\,\mathrm{MeV}$): never seen directly.
+        \item Rare decay: $\mathcal{B}(H\to\gamma\gamma)\approx 0.227\%$ ($\sim 1$ in 400 Higgs bosons).
+        \item Sharp EM calorimeter photon deposits yield a narrow bump near $125\,\mathrm{GeV}$ atop a huge, smoothly falling continuum.
+        \item \textbf{Goal:} Build an auditable pipeline, test model sensitivity honestly, and ask \emph{``do I actually believe this?''}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Invariant Mass (Massless Photons)}
+        \vspace{0.3em}
+        \[
+          m^2(\gamma\gamma) = 2 p_{T,1} p_{T,2}\bigl[\cosh(\eta_1-\eta_2)-\cos(\Delta\varphi)\bigr]
+        \]
+        \small Wrapped $\Delta\varphi \in [-\pi,\pi]$; computed in \texttt{float64} and cross-checked vs.\ $(E,p_x,p_y,p_z)$ (median diff $3.2\times10^{-6}\,\mathrm{GeV}$).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3: Dataset & Audit
+\begin{frame}{Dataset Provenance \& Data Quality Audit}
+  \begin{table}
+    \small
+    \begin{tabular}{@{}llrr@{}}
+      \toprule
+      Sample & Source (\texttt{higgs\_starter\_full}) & Raw Events & Expected ($10\,\mathrm{fb}^{-1}$) \\
+      \midrule
+      Real Data & \texttt{data\_[A--D].GamGam.root} & 7,798,424 & --- (no truth labels) \\
+      $\mathrm{ggH125}$ MC & \texttt{mc\_343981} ($\sigma\mathcal{B}=0.102\,\mathrm{pb}$) & 1,054,711 & 543.61 \\
+      $\mathrm{VBFH125}$ MC & \texttt{mc\_345041} ($\sigma\mathcal{B}=0.00852\,\mathrm{pb}$) & 497,468 & 45.86 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.4em}
+  \textbf{Real Quirks Caught Before Fitting:}
+  \begin{itemize}\itemsep0.35em
+    \item \textbf{Units:} All $p_T$, $E$, and isolation cones stored in \textbf{MeV} (explicitly converted to GeV).
+    \item \textbf{Corrupted $\varphi$ outliers:} 4 (data), 4 ($\mathrm{ggH}$), 3 ($\mathrm{VBF}$) events with $|\varphi|>\pi$ (up to $-569.0$) rejected.
+    \item \textbf{All-false \texttt{photon\_truthMatched}:} 0 matched pairs in both MC samples in this extract.
+    \item \textbf{Negative NLO MC weights:} Preserved (2,247 in $\mathrm{ggH}$, 845 in $\mathrm{VBF}$).
+    \item \textbf{No background MC:} Starter pack contains signal MC only $\Rightarrow$ data-driven smooth background fits.
+  \end{itemize}
+\end{frame}
+
+% Slide 4: EDA Cuts
+\begin{frame}{Level 1: Physics-Justified Photon Selection (No Peak Tuning)}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/01_eda_pt_eta_distributions.png}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/02_eda_isolation_distributions.png}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \small\centering Cuts set from detector geometry \& trigger plateau: $|\eta|<2.37$, crack veto $1.37<|\eta|<1.52$, $p_{T,1/2}>40/30\,\mathrm{GeV}$, \texttt{isTightID}, \texttt{ptcone30}/$p_T<0.065$, \texttt{etcone20}/$p_T<0.065$.
+\end{frame}
+
+% Slide 5: Cut-flow
+\begin{frame}{Cut-Flow: 7.80M $\to$ 241k Real Data vs.\ $\sim 67\%$ Signal MC}
+  \begin{columns}[c]
+    \begin{column}{0.51\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/03_cutflow_efficiency.png}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/04_mass_before_after_selection.png}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \small\begin{itemize}
+    \item \textbf{Data:} 7,798,424 $\to$ \textbf{241,283} (\textbf{3.09\%}); \textbf{ggH MC:} \textbf{67.08\%} (364.6 exp.); \textbf{VBF MC:} \textbf{66.35\%} (30.4 exp.).
+    \item \texttt{isTightID} + isolation suppress non-prompt jet/$\pi^0$ fakes $\sim 32\times$ without carving a fake peak.
+  \end{itemize}
+\end{frame}
+
+% Slide 6: MC Resolution
+\begin{frame}{Why a $\sim 4\,\mathrm{MeV}$ Particle Looks $\sim 5\,\mathrm{GeV}$ Wide}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/05_mc_signal_resolution.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\itemsep0.6em
+        \item Natural SM width: $\Gamma_H \approx 4.1\,\mathrm{MeV}$.
+        \item Observed MC core: $\mu_{\mathrm{MC}}=124.98\,\mathrm{GeV}$, $\mathbf{\sigma_{\mathrm{MC}}=2.14\,\mathrm{GeV}}$ ($\mathbf{\mathrm{FWHM}=5.04\,\mathrm{GeV}}$).
+        \item Dominated by LAr calorimeter energy resolution, material leakage, and vertex uncertainty ($\sim 500\times$ broader than $\Gamma_H$).
+        \item Expected SM yield in $[105,160]\,\mathrm{GeV}$: \textbf{394.9 events}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 7: Baseline Fit
+\begin{frame}{Baseline Diphoton Mass Fit (\texttt{exp\_poly2}, Floated $\mu$)}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/06_mass_spectrum_sb_fit.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{block}{Binned Poisson ML ($[105,160]\,\mathrm{GeV}$)}
+        \small
+        \begin{itemize}\itemsep0.4em
+          \item Selected data in window: \textbf{81,376}
+          \item $\mu$ floated freely in $[115,135]\,\mathrm{GeV}$
+          \item $\mathbf{\hat{\mu} = 124.45 \pm 1.08\,\mathrm{GeV}}$
+          \item $\mathbf{\hat{N}_S = 321.0 \pm 136.0}$ (SM: 394.9)
+          \item Local $Z = \mathbf{2.37\sigma}$ (\textbf{stat.\ only})
+          \item Fixed-$\mu_{\mathrm{MC}}$ check: $312.8\pm135.4$ ($2.32\sigma$)
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 8: Background Model Trap
+\begin{frame}{The Crucial Trap: Background Model Choice}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/07_background_model_comparison.png}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        Model & $\hat{N}_S$ & $\chi^2/\mathrm{ndof}$ & Local $Z$ \\
+        \midrule
+        \texttt{exp\_poly1} & $267\pm124$ & 1.34 & $2.16\sigma$ \\
+        \texttt{exp\_poly2} & $321\pm136$ & 1.37 & $2.37\sigma$ \\
+        \texttt{bernstein3} & $391\pm147$ & 1.39 & $2.68\sigma$ \\
+        \color{crimson}\texttt{power\_law} & \color{crimson}$543\pm124$ & \color{crimson}\textbf{1.86} & \color{crimson}$4.43\sigma$ \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.6em}\small
+      \begin{alertblock}{Lesson Learned}
+        \texttt{power\_law} fails goodness-of-fit ($p=1.5\times10^{-4}$, $\Delta\mathrm{AIC}=+27.4$), creating $\sim 2\sigma$ of \textbf{fake spurious signal}! Always inspect $\chi^2/\mathrm{ndof}$ and pulls.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 9: Robustness Sweeps
+\begin{frame}{Robustness Sweeps: Windows, Binning \& Cut Variations}
+  \includegraphics[width=\textwidth]{../results/plots/08_systematics_summary.png}
+  \vspace{0.2em}
+  \small\begin{itemize}
+    \item \textbf{Fit windows} ($[100,160]$--$[105,170]\,\mathrm{GeV}$): $\hat{\mu}$ stable in $124.37$--$124.47\,\mathrm{GeV}$; $\hat{N}_S=297$--$393$ ($2.21$--$2.75\sigma$).
+    \item \textbf{Tighter isolation ($<0.040$):} $\hat{N}_S=226\pm118$, $\hat{\mu}=125.37\,\mathrm{GeV}$ ($1.92\sigma$) — consistent within $1\sigma$.
+    \item \textbf{No tight ID:} Background doubles $\Rightarrow$ $Z$ drops to $1.71\sigma$ ($\hat{N}_S=327\pm193$).
+  \end{itemize}
+\end{frame}
+
+% Slide 10: Optional Level 3 ML
+\begin{frame}{Optional Level 3: Mass-Agnostic Sideband-Proxy ML}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{../results/plots/09_level3_ml_roc.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\itemsep0.5em
+        \item \texttt{HistGradientBoostingClassifier} trained on signal MC vs.\ data sidebands ($[105,118]\cup[132,160]\,\mathrm{GeV}$).
+        \item \textbf{11 mass-agnostic features} (no $m(\gamma\gamma)$, no raw $E_1,E_2$).
+        \item Test $\mathrm{ROC\text{-}AUC} = \mathbf{0.972}$; $1.51\times$ lower sideband acceptance at matched $70\%$ signal efficiency.
+        \item \textbf{Caveat:} No continuum MC $\Rightarrow$ MC-vs-data domain shift may inflate AUC.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 11: Honest Weaknesses & Conclusion
+\begin{frame}{Where This Analysis Is Weak \& Summary}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textbf{\color{crimson}Honest Limitations}
+      \begin{itemize}\itemsep0.4em
+        \item No continuum background MC in starter pack.
+        \item Statistics-only local $Z$ (no spurious-signal, scale/resolution, or look-elsewhere effect).
+        \item Inclusive uncategorized fit (no barrel/endcap/conversion categories).
+        \item Missing $VH$/$t\bar{t}H$ MC ($\sim 6\%$ of SM signal).
+        \item Only leading 2 photons per event stored.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{navy}Takeaways}
+      \begin{itemize}\itemsep0.4em
+        \item Fully reproducible pipeline: \texttt{python run\_pipeline.py} ($\sim 78\,\mathrm{s}$).
+        \item Consistent $\sim 2.4\sigma$ local excess at $124.45\pm1.08\,\mathrm{GeV}$ ($321\pm136$ vs.\ $395$ SM MC) — educational hint, \textbf{not} a discovery claim.
+        \item Complete AI disclosure logged in \texttt{AI\_DISCLOSURE.md}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 12: References
+\begin{frame}{References \& Provenance}
+  \scriptsize
+  \begin{itemize}\itemsep0.35em
+    \item \textbf{Dataset:} ATLAS Collaboration (2020), \emph{13 TeV Gamma-Gamma Open Data}, CERN Open Data Portal, DOI: \texttt{10.7483/OPENDATA.ATLAS.B5BJ.3SGS} (CC0 1.0).
+    \item \textbf{Papers:} ATLAS 2012 Higgs discovery, \emph{Phys.\ Lett.\ B} \textbf{716}, 1--29; ATLAS $H\to\gamma\gamma$ properties, \emph{Phys.\ Rev.\ D} \textbf{98}, 052005 (2018).
+    \item \textbf{Tutorials:} ATLAS Open Data $H\to\gamma\gamma$ Docs; ROOT \texttt{df104\_HiggsToTwoPhotons}; ATLAS \texttt{HyyAnalysis.ipynb} (Colab).
+    \item \textbf{Videos:} ATLAS Open Data Video Tutorials (\texttt{videos.cern.ch/record/2745513}); CERN \emph{The Higgs Discovery Explained}; CMS \emph{How the Higgs boson was discovered}.
+    \item \textbf{Software:} \texttt{NumPy}, \texttt{Pandas}, \texttt{SciPy}, \texttt{Matplotlib}, \texttt{PyArrow}, \texttt{Uproot}, \texttt{Awkward Array}, \texttt{scikit-learn}.
+    \item \textbf{Program:} Perihelion Winter Projects Initiative (Equinox IITG $\times$ APC IITP), 2026.
+  \end{itemize}
+  \vspace{0.8em}
+  \centering\color{navy}\large\textbf{Thank you! Questions \& Discussion}
+\end{frame}
+
+\end{document}

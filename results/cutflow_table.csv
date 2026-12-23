@@ -1,0 +1,31 @@
+sample,step_idx,cut,reason,events,weighted,step_eff_raw,cum_eff_raw,step_eff_weighted,cum_eff_weighted
+data,0,Raw preselected (photon_n >= 2),Starter table baseline (no selection applied yet),7798424,7798424.0,1.0,1.0,1.0,1.0
+data,1,Diphoton trigger (trigP),Event passed ATLAS online diphoton trigger preselection,7798424,7798424.0,1.0,1.0,1.0,1.0
+data,2,Valid 4-momenta & |phi| <= pi,"Remove non-finite, non-positive pT/E, or corrupted |phi| > pi entries",7798420,7798420.0,0.9999994870758502,0.9999994870758502,0.9999994870758502,0.9999994870758502
+data,3,Trigger-matched photons,Require both leading photons to match the fired diphoton trigger objects,7796159,7796159.0,0.9997100694756117,0.9997095567001743,0.9997100694756117,0.9997095567001743
+data,4,Acceptance |eta| < 2.37,Keep photons within the precision-tracking EM calorimeter coverage,7761064,7761064.0,0.9954984242881655,0.995209288440844,0.9954984242881655,0.995209288440844
+data,5,Crack veto (1.37 < |eta| < 1.52),Exclude barrel-endcap LAr transition region with degraded energy resolution,7385356,7385356.0,0.9515906581881041,0.9470318618223375,0.9515906581881041,0.9470318618223375
+data,6,"pT_1 > 40 GeV, pT_2 > 30 GeV",Place both photons safely on the diphoton trigger efficiency plateau,4506922,4506922.0,0.6102511510616414,0.5779272837691308,0.6102511510616414,0.5779272837691308
+data,7,Tight photon ID (both),Reject jets faking photons using calorimeter shower-shape requirements,621433,621433.0,0.1378841257958314,0.07968699829606597,0.1378841257958314,0.07968699829606597
+data,8,Track isolation (ptcone30/pT < 0.065),Suppress non-prompt photons inside hadronic jets via nearby track pT,294979,294979.0,0.47467546782999936,0.03782546319615348,0.47467546782999936,0.03782546319615348
+data,9,Calo isolation (etcone20/pT < 0.065),Suppress neutral-hadron/pi0 backgrounds via calorimeter cone energy,241283,241283.0,0.8179667027144305,0.030939969409203707,0.8179667027144305,0.030939969409203707
+ggH125_MC,0,Raw preselected (photon_n >= 2),Starter table baseline (no selection applied yet),1054711,543.6070675775054,1.0,1.0,1.0,1.0
+ggH125_MC,1,Diphoton trigger (trigP),Event passed ATLAS online diphoton trigger preselection,1054711,543.6070675775054,1.0,1.0,1.0,1.0
+ggH125_MC,2,Valid 4-momenta & |phi| <= pi,"Remove non-finite, non-positive pT/E, or corrupted |phi| > pi entries",1054707,543.6061175427049,0.9999962074919101,0.9999962074919101,0.9999982523501676,0.9999982523501676
+ggH125_MC,3,Trigger-matched photons,Require both leading photons to match the fired diphoton trigger objects,1054582,543.5418136098701,0.9998814836727167,0.9998776916141009,0.9998817085923805,0.99987996114928
+ggH125_MC,4,Acceptance |eta| < 2.37,Keep photons within the precision-tracking EM calorimeter coverage,1038864,535.4832761497476,0.9850955165174449,0.9849750310748632,0.9851740247790639,0.9850557656213703
+ggH125_MC,5,Crack veto (1.37 < |eta| < 1.52),Exclude barrel-endcap LAr transition region with degraded energy resolution,970347,500.1002400981657,0.9340462274176408,0.9200122118760494,0.9339231725293191,0.9199664057474075
+ggH125_MC,6,"pT_1 > 40 GeV, pT_2 > 30 GeV",Place both photons safely on the diphoton trigger efficiency plateau,915235,471.7823515054016,0.9432038229623011,0.8677590354134924,0.9433755748903349,0.8678738369017557
+ggH125_MC,7,Tight photon ID (both),Reject jets faking photons using calorimeter shower-shape requirements,791232,409.18743222320666,0.8645123929919638,0.7501884402457166,0.8673224653646708,0.752726475847127
+ggH125_MC,8,Track isolation (ptcone30/pT < 0.065),Suppress non-prompt photons inside hadronic jets via nearby track pT,734138,379.9976505827242,0.9278416444228748,0.6960560760246172,0.9286640318303818,0.6990300039256675
+ggH125_MC,9,Calo isolation (etcone20/pT < 0.065),Suppress neutral-hadron/pi0 backgrounds via calorimeter cone energy,702697,364.6346674721518,0.9571729020974258,0.6662460143110293,0.9595708471170458,0.6707688130271846
+VBFH125_MC,0,Raw preselected (photon_n >= 2),Starter table baseline (no selection applied yet),497468,45.85826138281671,1.0,1.0,1.0,1.0
+VBFH125_MC,1,Diphoton trigger (trigP),Event passed ATLAS online diphoton trigger preselection,497468,45.85826138281671,1.0,1.0,1.0,1.0
+VBFH125_MC,2,Valid 4-momenta & |phi| <= pi,"Remove non-finite, non-positive pT/E, or corrupted |phi| > pi entries",497465,45.858005482500516,0.9999939694613523,0.9999939694613523,0.9999944197553838,0.9999944197553838
+VBFH125_MC,3,Trigger-matched photons,Require both leading photons to match the fired diphoton trigger objects,497248,45.838127601944535,0.9995637884072246,0.9995577604991678,0.9995665341231736,0.999560956297403
+VBFH125_MC,4,Acceptance |eta| < 2.37,Keep photons within the precision-tracking EM calorimeter coverage,490143,45.183364965053336,0.9857113552995689,0.9852754348018365,0.985715763903423,0.9852829916047307
+VBFH125_MC,5,Crack veto (1.37 < |eta| < 1.52),Exclude barrel-endcap LAr transition region with degraded energy resolution,457546,42.16482691587967,0.9334949188298108,0.919749612035347,0.9331935978759368,0.919459779861585
+VBFH125_MC,6,"pT_1 > 40 GeV, pT_2 > 30 GeV",Place both photons safely on the diphoton trigger efficiency plateau,421698,38.88193728006975,0.9216515935009814,0.8476886955542869,0.9221415128215893,0.8478720323801674
+VBFH125_MC,7,Tight photon ID (both),Reject jets faking photons using calorimeter shower-shape requirements,363699,33.63632165039837,0.862463184553875,0.7311002918780706,0.8650886247800159,0.7334844504811961
+VBFH125_MC,8,Track isolation (ptcone30/pT < 0.065),Suppress non-prompt photons inside hadronic jets via nearby track pT,341039,31.57148581588694,0.9376957319101785,0.6855496232923525,0.9386129120784236,0.6884579760303978
+VBFH125_MC,9,Calo isolation (etcone20/pT < 0.065),Suppress neutral-hadron/pi0 backgrounds via calorimeter cone energy,327997,30.428182568952476,0.9617580394031181,0.6593328616111991,0.963786840644695,0.6635267376349783
