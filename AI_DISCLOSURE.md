@@ -24,13 +24,3 @@ In accordance with the project's scientific integrity guidelines, all AI-assiste
 4. **Statistical-only significance**: Reported local `Z` values come from Wilks' theorem (`sqrt(2 * delta_NLL)`) and do **not** include background-function spurious-signal systematics, photon energy scale/resolution uncertainties, trigger/ID scale-factor uncertainties, or the look-elsewhere effect.
 5. **Leading two photons only**: The starter Parquet tables store only the two leading photons per event (`photon_n >= 2`). Events with 3–4 photons (~0.3% of data) are not re-paired using the sub-subleading photons; the advanced `load_root_diphoton` helper supports reading the original ROOT files directly if needed.
 
-## Human Verification Checklist (For Defense Q&A)
-
-Before final submission, the student should independently verify and be prepared to explain:
-- [ ] Re-run `python run_pipeline.py` from a fresh shell and confirm all CSV/JSON/PNG outputs regenerate cleanly.
-- [ ] Derive `m^2(gg) = 2 pT1 pT2 [cosh(eta1 - eta2) - cos(dphi)]` from massless photon 4-vectors `(pT cos phi, pT sin phi, pT sinh eta, pT cosh eta)`.
-- [ ] Explain why the observed Higgs width (`sigma_MC ~ 1.6-1.8 GeV`) is ~400x wider than the natural Standard Model width (`Gamma_H ~ 4.1 MeV`).
-- [ ] Explain why the diphoton continuum background falls smoothly and steeply with mass (falling parton luminosity PDFs + QCD `t`-channel exchange + trigger turn-on above ~80 GeV).
-- [ ] Explain each cut in `results/cutflow_table.csv` and justify why `pT > 40/30 GeV` and isolation `< 0.065` were chosen independently of the 125 GeV region.
-- [ ] Interpret the difference between `N_S` fitted from data vs the SM expected yield from `ggH125 + VBFH125` MC (e.g. missing `VH` and `ttH` production modes, statistical fluctuation, background-model sensitivity).
-- [ ] Discuss honestly what could fail in this analysis (spurious signal from mis-modeled background, lack of diphoton categorization by barrel/endcap/convertedness, no systematic covariance propagation).
