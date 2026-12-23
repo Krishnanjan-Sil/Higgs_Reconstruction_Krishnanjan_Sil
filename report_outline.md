@@ -58,7 +58,7 @@
 
 ---
 
-## 3. Q&A Defense Talking Points (Problem Statement Core Questions)
+## 3. Problem Statement Core Questions
 
 1. **The Higgs natural width is ~4.1 MeV — why is the observed peak several GeV wide?**
    - Our detector does not measure photon energies and angles infinitely precisely. Electromagnetic calorimeter energy resolution (stochastic term $\sim a/\sqrt{E}$, noise term, and constant term $\sim c$), shower leakage/material in front of the calorimeter, and primary-vertex position uncertainty smear the reconstructed invariant mass. Convolving a 4 MeV Breit-Wigner with a ~2 GeV detector resolution yields a ~2.14 GeV Gaussian core (FWHM $\approx 5.04$ GeV) in this uncategorized educational sample — roughly **500× wider** than the natural width. (Full ATLAS analyses achieve ~1.1–1.7 GeV by using photon categorization, MVA energy calibration, and vertex reconstruction.)
