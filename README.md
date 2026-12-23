@@ -23,10 +23,10 @@ Educational, reproducible, end-to-end reconstruction pipeline using the **ATLAS 
 ```text
 Higgs_Reconstruction/
 ├── README.md
-├── AI_DISCLOSURE.md          # Complete log of AI-assisted steps, quirks & defense checklist
+├── AI_DISCLOSURE.md          # Complete log of AI-assisted steps, quirks 
 ├── requirements.txt
 ├── run_pipeline.py           # Deterministic end-to-end runner (regenerates all tables & plots)
-├── report_outline.md         # 4–6 page report outline, slides plan & Q&A defense notes
+├── report_outline.md         # 4–6 page report outline, slides plan 
 ├── notebooks/
 │   ├── 01_eda_and_selection.ipynb
 │   └── 02_mass_fit_and_systematics.ipynb
